@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Ledger — EMI Calculator</title>
+<style>
+  :root{
+    --ink:#1B2430;
+    --paper:#F7F4ED;
+    --paper-2:#EFEAE0;
+    --gold:#B8862E;
+    --principal:#3B6E5E;
+    --interest:#A33B2B;
+    --line:#D9D2C2;
+    --muted:#6B6457;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .num{
+    font-family:ui-monospace,"SF Mono",Consolas,"Roboto Mono",monospace;
+    font-variant-numeric:tabular-nums;
+  }
+  .wrap{
+    max-width:880px;
+    margin:0 auto;
+    padding:48px 24px 80px;
+  }
+  header{
+    border-bottom:2px solid var(--ink);
+    padding-bottom:20px;
+    margin-bottom:36px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .brand-mark{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:34px;
+    font-weight:700;
+    letter-spacing:0.5px;
+  }
+  .brand-mark span{color:var(--gold);}
+  .tagline{
+    font-size:13px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+    margin-top:4px;
+  }
+  .date-stamp{
+    font-family:ui-monospace,"SF Mono",Consolas,monospace;
+    font-size:12px;
+    color:var(--muted);
+    text-align:right;
+    line-height:1.6;
+  }
+
+  .ledger-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:2px;
+    box-shadow:0 1px 0 var(--line);
+  }
+
+  .inputs{
+    padding:32px;
+    border-bottom:1px dashed var(--line);
+  }
+  .field{
+    margin-bottom:26px;
+  }
+  .field:last-child{margin-bottom:0;}
+  .field-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:10px;
+  }
+  label{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--muted);
+    font-weight:600;
+  }
+  .field-value{
+    font-size:22px;
+    font-weight:700;
+  }
+  .amount-input-wrap{
+    display:flex;
+    align-items:baseline;
+    gap:2px;
+  }
+  .amount-input{
+    font-family:ui-monospace,"SF Mono",Consolas,"Roboto Mono",monospace;
+    font-size:22px;
+    font-weight:700;
+    color:var(--ink);
+    background:var(--paper-2);
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:4px 8px;
+    width:140px;
+    text-align:right;
+  }
+  .amount-input:focus{
+    outline:none;
+    border-color:var(--gold);
+    background:#fff;
+  }
+  input[type="range"]{
+    width:100%;
+    -webkit-appearance:none;
+    appearance:none;
+    height:2px;
+    background:var(--ink);
+    outline:none;
+    margin:0;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    appearance:none;
+    width:16px;
+    height:16px;
+    border-radius:50%;
+    background:var(--gold);
+    border:2px solid var(--ink);
+    cursor:pointer;
+    margin-top:-7px;
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:16px;
+    height:16px;
+    border-radius:50%;
+    background:var(--gold);
+    border:2px solid var(--ink);
+    cursor:pointer;
+  }
+  .range-labels{
+    display:flex;
+    justify-content:space-between;
+    font-size:11px;
+    color:var(--muted);
+    margin-top:6px;
+    font-family:ui-monospace,monospace;
+  }
+
+  .result-strip{
+    display:grid;
+    grid-template-columns:1.3fr 1fr 1fr;
+    border-bottom:1px solid var(--line);
+  }
+  .result-cell{
+    padding:28px 32px;
+    border-right:1px dashed var(--line);
+  }
+  .result-cell:last-child{border-right:none;}
+  .result-label{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .result-emi{
+    font-size:36px;
+    font-weight:700;
+    color:var(--ink);
+  }
+  .result-emi span{
+    font-size:18px;
+    color:var(--muted);
+    font-weight:500;
+  }
+  .result-sub{
+    font-size:21px;
+    font-weight:700;
+  }
+  .result-sub.principal{color:var(--principal);}
+  .result-sub.interest{color:var(--interest);}
+
+  .breakdown{
+    padding:32px;
+  }
+  .breakdown-title{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--muted);
+    margin-bottom:18px;
+  }
+  .bar-track{
+    width:100%;
+    height:30px;
+    background:var(--paper-2);
+    border:1px solid var(--ink);
+    border-radius:1px;
+    overflow:hidden;
+    display:flex;
+  }
+  .bar-principal{
+    background:var(--principal);
+    height:100%;
+    transition:width .25s ease;
+  }
+  .bar-interest{
+    background:var(--interest);
+    height:100%;
+    transition:width .25s ease;
+  }
+  .bar-legend{
+    display:flex;
+    gap:24px;
+    margin-top:14px;
+    font-size:13px;
+  }
+  .legend-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    color:var(--muted);
+  }
+  .legend-swatch{
+    width:11px;height:11px;display:inline-block;border-radius:2px;
+  }
+
+  .schedule-toggle{
+    margin-top:28px;
+    background:none;
+    border:1px solid var(--ink);
+    color:var(--ink);
+    padding:10px 18px;
+    font-size:13px;
+    letter-spacing:0.5px;
+    cursor:pointer;
+    border-radius:2px;
+    text-transform:uppercase;
+    font-weight:600;
+  }
+  .schedule-toggle:hover{
+    background:var(--ink);
+    color:var(--paper);
+  }
+
+  .schedule-wrap{
+    margin-top:22px;
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .3s ease;
+  }
+  .schedule-wrap.open{
+    max-height:1600px;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+  }
+  thead th{
+    text-align:right;
+    padding:8px 6px;
+    border-bottom:2px solid var(--ink);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:var(--muted);
+  }
+  thead th:first-child{text-align:left;}
+  tbody td{
+    text-align:right;
+    padding:7px 6px;
+    border-bottom:1px solid var(--line);
+  }
+  tbody td:first-child{text-align:left;color:var(--muted);}
+
+  footer{
+    margin-top:40px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:18px;
+    padding-top:24px;
+    border-top:2px solid var(--ink);
+  }
+  .author-block{
+    font-size:13px;
+    line-height:1.7;
+  }
+  .author-block .name{
+    font-weight:700;
+    font-size:15px;
+  }
+  .author-block a{
+    color:var(--ink);
+  }
+  .heroes-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--gold);
+    color:var(--ink);
+    text-decoration:none;
+    padding:13px 22px;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:0.5px;
+    border-radius:2px;
+    border:1px solid var(--ink);
+    text-transform:uppercase;
+  }
+  .heroes-btn:hover{
+    background:var(--ink);
+    color:var(--gold);
+  }
+
+  @media (max-width:640px){
+    .result-strip{grid-template-columns:1fr;}
+    .result-cell{border-right:none;border-bottom:1px dashed var(--line);}
+    .result-cell:last-child{border-bottom:none;}
+    footer{flex-direction:column;align-items:flex-start;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="brand-mark">The <span>Ledger</span></div>
+      <div class="tagline">EMI &amp; Loan Calculator</div>
+    </div>
+    <div class="date-stamp" id="dateStamp"></div>
+  </header>
+
+  <div class="ledger-card">
+    <div class="inputs">
+      <div class="field">
+        <div class="field-top">
+          <label for="principal">Loan Amount</label>
+          <div class="field-value num amount-input-wrap">₹<input type="text" inputmode="numeric" id="principalInput" class="num amount-input" value="500,000"></div>
+        </div>
+        <input type="range" id="principal" min="10000" max="50000000" step="10000" value="500000">
+        <div class="range-labels"><span>₹10K</span><span>₹5Cr</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-top">
+          <label for="rate">Interest Rate (per annum)</label>
+          <div class="field-value num"><span id="rateVal">9.5</span>%</div>
+        </div>
+        <input type="range" id="rate" min="1" max="24" step="0.1" value="9.5">
+        <div class="range-labels"><span>1%</span><span>24%</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-top">
+          <label for="tenure">Loan Tenure</label>
+          <div class="field-value num"><span id="tenureVal">5</span> yrs</div>
+        </div>
+        <input type="range" id="tenure" min="1" max="30" step="1" value="5">
+        <div class="range-labels"><span>1 yr</span><span>30 yrs</span></div>
+      </div>
+    </div>
+
+    <div class="result-strip">
+      <div class="result-cell">
+        <div class="result-label">Monthly EMI</div>
+        <div class="result-emi num"><span>₹</span><span id="emiVal">0</span></div>
+      </div>
+      <div class="result-cell">
+        <div class="result-label">Total Interest</div>
+        <div class="result-sub interest num" id="totalInterest">₹0</div>
+      </div>
+      <div class="result-cell">
+        <div class="result-label">Total Payment</div>
+        <div class="result-sub num" id="totalPayment">₹0</div>
+      </div>
+    </div>
+
+    <div class="breakdown">
+      <div class="breakdown-title">Principal vs. Interest</div>
+      <div class="bar-track">
+        <div class="bar-principal" id="barPrincipal" style="width:60%"></div>
+        <div class="bar-interest" id="barInterest" style="width:40%"></div>
+      </div>
+      <div class="bar-legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--principal)"></span>Principal — <span id="legendPrincipal">₹0</span></div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--interest)"></span>Interest — <span id="legendInterest">₹0</span></div>
+      </div>
+
+      <button class="schedule-toggle" id="scheduleBtn">View Yearly Schedule</button>
+      <div class="schedule-wrap" id="scheduleWrap">
+        <table>
+          <thead>
+            <tr><th>Year</th><th>Principal Paid</th><th>Interest Paid</th><th>Balance Remaining</th></tr>
+          </thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="author-block">
+      <div class="name">Prateek Sharma</div>
+      <div><a href="mailto:24dp1000047@ds.study.iitm.ac.in">24dp1000047@ds.study.iitm.ac.in</a></div>
+    </div>
+    <a class="heroes-btn" href="https://digitalheroesco.com" target="_blank" rel="noopener">Built for Digital Heroes</a>
+  </footer>
+
+</div>
+
+<script>
+function formatINR(num){
+  num = Math.round(num);
+  return num.toLocaleString('en-IN');
+}
+
+const principalEl = document.getElementById('principal');
+const principalInputEl = document.getElementById('principalInput');
+const rateEl = document.getElementById('rate');
+const tenureEl = document.getElementById('tenure');
+
+function clampPrincipal(val){
+  if(isNaN(val)) val = 0;
+  return Math.min(Math.max(val, 1000), 100000000);
+}
+
+let debounceTimer = null;
+
+function calculate(){
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(fetchAndRender, 150);
+}
+
+async function fetchAndRender(){
+  const P = parseFloat(principalEl.value);
+  const annualRate = parseFloat(rateEl.value);
+  const years = parseInt(tenureEl.value);
+
+  if(document.activeElement !== principalInputEl){
+    principalInputEl.value = formatINR(P);
+  }
+  document.getElementById('rateVal').textContent = annualRate.toFixed(1);
+  document.getElementById('tenureVal').textContent = years;
+
+  try{
+    const res = await fetch('/api/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ principal: P, rate: annualRate, years: years })
+    });
+
+    if(!res.ok) throw new Error('API error');
+    const data = await res.json();
+    render(data);
+  } catch(err){
+    // Fallback: compute client-side if the API is unreachable
+    render(computeLocally(P, annualRate, years));
+  }
+}
+
+function computeLocally(P, annualRate, years){
+  const n = years * 12;
+  const r = annualRate / 12 / 100;
+  let emi = r === 0 ? P / n : P * r * Math.pow(1+r, n) / (Math.pow(1+r, n) - 1);
+  const totalPayment = emi * n;
+  const totalInterest = totalPayment - P;
+
+  let balance = P, yearPrincipal = 0, yearInterest = 0;
+  const schedule = [];
+  for(let m=1; m<=n; m++){
+    const interestPortion = balance * r;
+    const principalPortion = emi - interestPortion;
+    balance -= principalPortion;
+    yearPrincipal += principalPortion;
+    yearInterest += interestPortion;
+    if(m % 12 === 0 || m === n){
+      schedule.push({ year: Math.ceil(m/12), principal: yearPrincipal, interest: yearInterest, balance: Math.max(balance,0) });
+      yearPrincipal = 0; yearInterest = 0;
+    }
+  }
+  return { emi, totalPayment, totalInterest, principal: P, schedule };
+}
+
+function render(data){
+  const { emi, totalPayment, totalInterest, principal, schedule } = data;
+
+  document.getElementById('emiVal').textContent = formatINR(emi);
+  document.getElementById('totalInterest').textContent = '₹' + formatINR(totalInterest);
+  document.getElementById('totalPayment').textContent = '₹' + formatINR(totalPayment);
+  document.getElementById('legendPrincipal').textContent = '₹' + formatINR(principal);
+  document.getElementById('legendInterest').textContent = '₹' + formatINR(totalInterest);
+
+  const principalPct = (principal / totalPayment) * 100;
+  const interestPct = 100 - principalPct;
+  document.getElementById('barPrincipal').style.width = principalPct + '%';
+  document.getElementById('barInterest').style.width = interestPct + '%';
+
+  const tbody = document.getElementById('scheduleBody');
+  tbody.innerHTML = schedule.map(row => `
+    <tr>
+      <td>Year ${row.year}</td>
+      <td class="num">₹${formatINR(row.principal)}</td>
+      <td class="num">₹${formatINR(row.interest)}</td>
+      <td class="num">₹${formatINR(row.balance)}</td>
+    </tr>
+  `).join('');
+}
+
+[principalEl, rateEl, tenureEl].forEach(el => el.addEventListener('input', calculate));
+
+principalEl.addEventListener('input', function(){
+  principalInputEl.value = formatINR(parseFloat(principalEl.value));
+});
+
+principalInputEl.addEventListener('input', function(){
+  const raw = principalInputEl.value.replace(/[^0-9]/g, '');
+  const val = clampPrincipal(parseFloat(raw));
+  if(val >= parseFloat(principalEl.min) && val <= parseFloat(principalEl.max)){
+    principalEl.value = val;
+  } else if(val > parseFloat(principalEl.max)){
+    principalEl.value = principalEl.max;
+  } else {
+    principalEl.value = principalEl.min;
+  }
+  calculate();
+});
+
+principalInputEl.addEventListener('blur', function(){
+  const raw = principalInputEl.value.replace(/[^0-9]/g, '');
+  const val = clampPrincipal(parseFloat(raw) || 0);
+  principalEl.value = Math.min(Math.max(val, parseFloat(principalEl.min)), parseFloat(principalEl.max));
+  calculate();
+});
+
+document.getElementById('scheduleBtn').addEventListener('click', function(){
+  const wrap = document.getElementById('scheduleWrap');
+  wrap.classList.toggle('open');
+  this.textContent = wrap.classList.contains('open') ? 'Hide Yearly Schedule' : 'View Yearly Schedule';
+});
+
+const today = new Date();
+document.getElementById('dateStamp').innerHTML = 'Ledger opened<br>' + today.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+
+calculate();
+</script>
+
+</body>
+</html>
